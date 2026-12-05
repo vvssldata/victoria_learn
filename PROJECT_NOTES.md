@@ -184,6 +184,7 @@ before pushing — see `test_algebra_topics.js` in the scratchpad.
 
 ## Kumon equations G151-G190, topic pages, practice sets (2026-12)
 
+- **Signed-number add/subtract:** G21-30 (360 problems), G31-40 (208), G41-50 (163) appended under Negative Numbers (parent 3), indexes 29-31, setSize 25; built with `gen_session.py`.
 - **Equations:** four full units appended under Equations & Inequalities (parent 5), indexes 25-28: G151-160 (162 equations), G161-170 (98), G171-180 (72), G181-190 (69). Every problem transcribed from `Kumon G.pdf` (page 2n-1 / 2n); answers solved exactly with Fractions (`gen_eq.py` in the session scratchpad). G193-G200 (word problems) not done yet.
 - **Practice sets:** `setSize:25` on a topic splits its practice bank into Set 1 (Q1-25), Set 2, ... with a "Next set" button; missed questions are tracked per question across sets. Used on Combining Like Terms and the four equation units.
 - **Topic pages (Pre-Algebra only):** a main topic opens an overview listing its sets; its own built-in questions appear as "Core practice & assessment" (`state.own`). Progress keys unchanged.
