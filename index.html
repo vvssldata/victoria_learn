@@ -105,7 +105,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .mode-card h3{margin:0;font-size:15px;}
 .set-grid{display:flex;flex-wrap:wrap;gap:6px;}
 .mode-card p{margin:0;font-size:12.5px;color:var(--ink-soft);}
-.history{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:420px;overflow-y:auto;}
+.history{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
 .history-box{margin-top:10px;}
 .history-box summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-soft);}
 .history-note{font-size:12px;color:var(--ink);}
@@ -1293,7 +1293,6 @@ const CURRICULUM = {
 };
 
 const PASS_PCT = 0.8;
-const ATTEMPT_CAP = 80;
 const ACTIVITY_SUBJECTS = ["Math","Reading","Music","Golf","Vocabulary","Chinese","Chore","Other"];
 
 /* ---------- 6th Grade Math Test: 30 questions across 10 categories, ~60 minutes ----------
@@ -1419,11 +1418,18 @@ function mergeSheetSeed(){
     if((!cur.attempts || !cur.attempts.length) && s.attempts && s.attempts.length){ cur.attempts = JSON.parse(JSON.stringify(s.attempts)); changed = true; }
     else if(cur.attempts && s.attempts){
       const used = {}, day = function(ts){ return new Date(ts).toDateString(); };
-      cur.attempts.forEach(function(a){
-        if(a.note !== undefined) return;
-        const j = s.attempts.findIndex(function(b, i){ return !used[i] && b.note && b.mode===a.mode && b.correct===a.correct && b.total===a.total && day(b.ts)===day(a.ts); });
-        if(j >= 0){ used[j] = true; a.note = s.attempts[j].note; changed = true; }
+      const added = [], inSheetOrder = [];
+      s.attempts.forEach(function(b){
+        const a = cur.attempts.find(function(a, i){ return !used[i] && a.mode===b.mode && a.correct===b.correct && a.total===b.total && day(a.ts)===day(b.ts) && (used[i]=true); });
+        if(a){ if(a.note===undefined && b.note){ a.note = b.note; changed = true; } inSheetOrder.push(a); }
+        else { const c = JSON.parse(JSON.stringify(b)); added.push(c); inSheetOrder.push(c); }
       });
+      if(added.length){
+        // every local attempt is in the sheet: keep the sheet's row order (sheet times are date-only)
+        if(inSheetOrder.length - added.length === cur.attempts.length) cur.attempts = inSheetOrder;
+        else cur.attempts = cur.attempts.concat(added).sort(function(x, y){ return x.ts - y.ts; });
+        changed = true;
+      }
     }
   });
   if(changed) saveLocal();
@@ -1889,7 +1895,7 @@ function finishQuiz(){
   const pct = correct/quiz.questions.length;
   const key = topicKey(state.subj,state.area,state.idx);
   const prog = Object.assign(defaultProgress(), getProgress(key));
-  const attempts = (prog.attempts||[]).concat([{mode:quiz.mode, correct:correct, total:quiz.questions.length, pct:pct, durationSec:durationSec, ts:Date.now(), note:(quiz.subset ? "Retry of missed questions. " : "") + (quiz.set ? setLabel(quiz.set)+". " : "") + (missedNums.length ? "Missed: "+missedNums.join(", ") : "")}]).slice(-ATTEMPT_CAP);
+  const attempts = (prog.attempts||[]).concat([{mode:quiz.mode, correct:correct, total:quiz.questions.length, pct:pct, durationSec:durationSec, ts:Date.now(), note:(quiz.subset ? "Retry of missed questions. " : "") + (quiz.set ? setLabel(quiz.set)+". " : "") + (missedNums.length ? "Missed: "+missedNums.join(", ") : "")}]);
   const newStatus = quiz.mode==="assessment" ? (pct>=PASS_PCT ? "mastered" : (prog.status==="mastered"?"mastered":"available")) : prog.status;
   const bestPct = quiz.mode==="assessment" ? Math.max(prog.bestPct||0, pct) : prog.bestPct;
   const missed = Object.assign({}, prog.missed||{});
@@ -1929,7 +1935,7 @@ function submitWriting(){
   const key = topicKey(state.subj,state.area,state.idx);
   const prog = Object.assign(defaultProgress(), getProgress(key));
   const durationSec = Math.min(2700,(Date.now()-state.startTime)/1000);
-  const attempts = (prog.attempts||[]).concat([{mode:"writing", durationSec:durationSec, ts:Date.now()}]).slice(-ATTEMPT_CAP);
+  const attempts = (prog.attempts||[]).concat([{mode:"writing", durationSec:durationSec, ts:Date.now()}]);
   persistProgress(key, Object.assign({}, prog, {status:"pending_review", writingText:state.text, attempts:attempts, revisionRequested:false}));
   go("topic", {subj:state.subj, area:state.area, idx:state.idx});
 }
@@ -2346,7 +2352,7 @@ function topicPanelHtml(subj,area,idx){
       + '</div>';
     if(prog.bestPct) body += '<p class="pill '+(prog.status==="mastered"?"pill-good":"pill-muted")+'">Best assessment score: '+fmtPct(prog.bestPct)+(prog.status==="mastered"?" — Mastered":"")+'</p>';
     if(prog.attempts && prog.attempts.length){
-      body += '<details class="history-box"'+(prog.attempts.length<=8?' open':'')+'><summary>Attempt history ('+prog.attempts.length+')</summary><div class="history">'+prog.attempts.slice().reverse().map(function(a){
+      body += '<details class="history-box" open><summary>Attempt history ('+prog.attempts.length+')</summary><div class="history">'+prog.attempts.slice().reverse().map(function(a){
         return '<div class="history-row"><span>'+esc(a.mode)+' · '+fmtDate(a.ts)+(a.note?'<br><span class="history-note">'+esc(a.note)+'</span>':'')+'</span><b>'+(a.mode==="writing"?fmtDur(a.durationSec):a.correct+'/'+a.total+' ('+fmtPct(a.pct)+') · '+fmtDur(a.durationSec))+'</b></div>';
       }).join("")+'</div></details>';
     }
