@@ -1288,6 +1288,20 @@ function loadLocal(){
     else { progressData = JSON.parse(JSON.stringify(SHEET_PROGRESS_SEED)); saveLocal(); }
   }catch(e){}
 }
+/* The sheet snapshot is also merged into a device that already has saved progress:
+   mastery and best score only move up, and sheet attempts fill in only where this device has none.
+   Local drafts, missed lists and attempt history are kept. */
+function mergeSheetSeed(){
+  let changed = false;
+  Object.keys(SHEET_PROGRESS_SEED).forEach(function(k){
+    const s = SHEET_PROGRESS_SEED[k], cur = progressData[k];
+    if(!cur){ progressData[k] = JSON.parse(JSON.stringify(s)); changed = true; return; }
+    if(s.status==="mastered" && cur.status!=="mastered"){ cur.status = "mastered"; changed = true; }
+    if((s.bestPct||0) > (cur.bestPct||0)){ cur.bestPct = s.bestPct; changed = true; }
+    if((!cur.attempts || !cur.attempts.length) && s.attempts && s.attempts.length){ cur.attempts = JSON.parse(JSON.stringify(s.attempts)); changed = true; }
+  });
+  if(changed) saveLocal();
+}
 function saveLocal(){
   try{ localStorage.setItem(LOCAL_KEY, JSON.stringify({progress:progressData, settings, tasks, activityLog})); }catch(e){}
 }
@@ -1295,6 +1309,7 @@ function saveLocal(){
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/120T9AJJTgE9pzX21jtseQQj1PO733ubD_MxHDZVJ86o/export?format=csv";
 async function initStore(){
   loadLocal();
+  mergeSheetSeed();
   render();
   loadSheetTime();
 }
