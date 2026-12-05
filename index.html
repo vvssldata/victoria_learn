@@ -218,6 +218,13 @@ table.tt td{padding:9px 10px;border-bottom:1px solid var(--line);}
 .time-val{font-size:12px;color:var(--ink-soft);}
 .time-empty{font-size:13px;color:var(--ink-soft);padding:6px 0;}
 .sub-trail{margin:0 0 6px 22px;padding-left:10px;border-left:2px solid var(--line);}
+.set-list{display:flex;flex-direction:column;gap:8px;}
+.set-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;}
+.set-card:hover:not(:disabled){background:var(--surface-2);}
+.set-card small{color:var(--ink-soft);font-size:12px;}
+.set-card.mastered{border-left-color:var(--good);}
+.set-card:disabled{opacity:.5;cursor:default;}
+.linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer;}
 .node.node-sub{padding:6px 10px;}
 .node.node-sub .dot{width:22px;height:22px;font-size:11px;}
 .node.node-sub .info b{font-size:12.5px;}
@@ -1687,7 +1694,7 @@ function startQuiz(subj,area,idx,mode,opts){
   q.questions = q.idxMap.map(function(i){ return bank(q.src)[i]; });
   q.picked = q.layout==="step" ? q.answers[q.qi] : null;
   q.startTime = Date.now();
-  state = { screen:"quiz", subj:subj, area:area, idx:idx, quiz:q };
+  state = { screen:"quiz", subj:subj, area:area, idx:idx, own:!!(state && state.own && state.idx===idx), quiz:q };
   render();
 }
 function discardDraft(subj,area,idx){
@@ -2024,7 +2031,34 @@ function subjectHtml(){
       + (unlocked ? 'data-act="open-topic" data-subj="'+subj+'" data-area="'+area+'" data-idx="'+i+'"' : 'disabled')
       + '><div class="dot">'+dot+'</div><div class="info"><b>'+esc(t.t)+'</b><small>'+state1+(extra?" \u00b7 "+extra:"")+'</small></div></button>';
   }
+  const grouped = isGroupedArea(subj,area);
+  function ownNodeHtml(i){
+    const prog = getProgress(topicKey(subj,area,i));
+    const unlocked = isUnlocked(subj,area,i);
+    const dot = prog.status==="mastered" ? "\u2605" : (unlocked ? "\u2022" : "\uD83D\uDD12");
+    const st = prog.status==="mastered" ? "Mastered \u00b7 "+fmtPct(prog.bestPct) : unlocked ? "Ready" : "Locked";
+    return '<button class="node node-sub '+(prog.status==="mastered"?"mastered":"")+' '+(selIdx===i&&state.own?"selected":"")+'" '
+      + (unlocked ? 'data-act="open-topic" data-own="1" data-subj="'+subj+'" data-area="'+area+'" data-idx="'+i+'"' : 'disabled')
+      + '><div class="dot">'+dot+'</div><div class="info"><b>'+OWN_SET_LABEL+'</b><small>'+st+'</small></div></button>';
+  }
+  function mainNodeHtml(i, dotLabel, extra){
+    const t = topics[i];
+    return '<button class="node '+(selIdx===i&&!state.own?"selected":"")+'" data-act="open-topic" data-own="0" data-subj="'+subj+'" data-area="'+area+'" data-idx="'+i+'">'
+      + '<div class="dot">'+dotLabel+'</div><div class="info"><b>'+esc(t.t)+'</b><small>'+extra+'</small></div></button>';
+  }
   let nodes = mains.map(function(i,n){
+    if(grouped){
+      const subs = kids[i] || [];
+      const open = (selIdx===i || selParent===i);
+      const items = (hasOwnQuestions(topics[i]) ? 1 : 0) + subs.length;
+      const done = (hasOwnQuestions(topics[i]) && getProgress(topicKey(subj,area,i)).status==="mastered" ? 1 : 0)
+        + subs.filter(function(k){ return getProgress(topicKey(subj,area,k)).status==="mastered"; }).length;
+      return '<div style="position:relative">'
+        + (n<mains.length-1 ? '<div class="connector"></div>' : '')
+        + mainNodeHtml(i, n+1, items+" practice set"+(items===1?"":"s")+" \u00b7 "+done+" mastered")
+        + (open ? '<div class="sub-trail">'+(hasOwnQuestions(topics[i]) ? ownNodeHtml(i) : "")+subs.map(function(k){ return trailNodeHtml(k, "\u2022", true, ""); }).join("")+'</div>' : '')
+        + '</div>';
+    }
     const sub = kids[i] || [];
     const open = sub.length && (selIdx===i || selParent===i);
     const done = sub.filter(function(k){ return getProgress(topicKey(subj,area,k)).status==="mastered"; }).length;
@@ -2059,14 +2093,45 @@ function subjectHtml(){
     + '</div>';
 }
 
+/* Areas that nest practice sets under main topics (Pre-Algebra): a main topic's page is an overview,
+   and its own built-in questions are opened as a separate sub-item, like the Kumon sets. */
+const OWN_SET_LABEL = "Core practice & assessment";
+function isGroupedArea(subj,area){ return getTopics(subj,area).some(function(t){ return t.parent!=null; }); }
+function hasOwnQuestions(t){ return !!((t.p&&t.p.length)||(t.a&&t.a.length)); }
+function topicOverviewHtml(subj,area,idx){
+  const topics = getTopics(subj,area), topic = topics[idx];
+  const accent = subjectAccentVar(subj);
+  const gNum = function(i){ const m=/G(\d+)/.exec(topics[i].t); return m ? Number(m[1]) : 1e9; };
+  const subs = [];
+  topics.forEach(function(t,i){ if(!t.hidden && t.parent===idx) subs.push(i); });
+  subs.sort(function(a,b){ return (gNum(a)-gNum(b)) || (a-b); });
+  const items = (hasOwnQuestions(topic) ? [{i:idx, own:true}] : []).concat(subs.map(function(i){ return {i:i, own:false}; }));
+  const done = items.filter(function(it){ return getProgress(topicKey(subj,area,it.i)).status==="mastered"; }).length;
+  let body = '<div class="topic-panel" style="--accent:'+accent+'">';
+  body += '<h2 class="display">'+esc(topic.t)+'</h2>';
+  body += '<div class="objective-box" style="--accent:'+accent+'"><b>Learning objective:</b> '+esc(topic.o)+'</div>';
+  body += '<p class="empty-note" style="margin:0 0 10px">'+items.length+' practice set'+(items.length===1?"":"s")+' \u00b7 '+done+' mastered. Each set has its own practice and assessment.</p>';
+  body += '<div class="set-list">'+items.map(function(it){
+    const t = topics[it.i], prog = getProgress(topicKey(subj,area,it.i));
+    const unlocked = isUnlocked(subj,area,it.i);
+    const st = prog.status==="mastered" ? "\u2605 Mastered \u00b7 "+fmtPct(prog.bestPct) : (prog.draft ? "In progress" : (prog.bestPct ? "Best "+fmtPct(prog.bestPct) : (unlocked ? "Not started" : "Locked")));
+    return '<button class="set-card '+(prog.status==="mastered"?"mastered":"")+'" '+(unlocked ? 'data-act="open-topic" data-own="'+(it.own?1:0)+'" data-subj="'+subj+'" data-area="'+area+'" data-idx="'+it.i+'"' : 'disabled')+'>'
+      + '<b>'+esc(it.own ? OWN_SET_LABEL : t.t)+'</b><small>'+t.p.length+' practice \u00b7 '+t.a.length+' assessment \u00b7 '+st+'</small></button>';
+  }).join("")+'</div>';
+  return body + '</div>';
+}
 function topicPanelHtml(subj,area,idx){
+  { const t0 = getTopics(subj,area)[idx];
+    if(t0.parent==null && t0.type!=="writing" && isGroupedArea(subj,area) && !state.own) return topicOverviewHtml(subj,area,idx); }
   const topic = getTopics(subj,area)[idx];
   const key = topicKey(subj,area,idx);
   const prog = getProgress(key);
   const accent = subjectAccentVar(subj);
   let body = '<div class="topic-panel" style="--accent:'+accent+'">';
-  if(topic.parent!=null) body += '<div class="empty-note" style="margin-bottom:6px">Part of: <b>'+esc(getTopics(subj,area)[topic.parent].t)+'</b></div>';
-  body += '<h2 class="display">'+esc(topic.t)+'</h2>';
+  const ownView = topic.parent==null && !!state.own && isGroupedArea(subj,area);
+  const parentIdx = ownView ? idx : topic.parent;
+  if(parentIdx!=null) body += '<div class="empty-note" style="margin-bottom:6px">Part of: <button class="linkbtn" data-act="open-topic" data-own="0" data-subj="'+subj+'" data-area="'+area+'" data-idx="'+parentIdx+'">'+esc(getTopics(subj,area)[parentIdx].t)+'</button></div>';
+  body += '<h2 class="display">'+esc(ownView ? OWN_SET_LABEL : topic.t)+'</h2>';
   body += '<div class="objective-box" style="--accent:'+accent+'"><b>Learning objective:</b> '+esc(topic.o)+'</div>';
 
   if(topic.type==="writing"){
@@ -2307,7 +2372,7 @@ function bindClicks(root){
       if(act==="home") go("home");
       else if(act==="open-subject") go("subject",{subj:el.dataset.subj, area:null, idx:null});
       else if(act==="open-area") go("subject",{subj:el.dataset.subj, area:el.dataset.area, idx:null});
-      else if(act==="open-topic") go("topic",{subj:el.dataset.subj, area:el.dataset.area, idx:Number(el.dataset.idx)});
+      else if(act==="open-topic"){ const ti = Number(el.dataset.idx); go("topic",{subj:el.dataset.subj, area:el.dataset.area, idx:ti, own: el.dataset.own!=null ? el.dataset.own==="1" : (state.idx===ti && !!state.own)}); }
       else if(act==="start-quiz") startQuiz(el.dataset.subj, el.dataset.area, Number(el.dataset.idx), el.dataset.mode, { layout:el.dataset.layout, missedOnly:el.dataset.missed==="1", resume:el.dataset.resume==="1", set:Number(el.dataset.set)||0, only:el.dataset.only?el.dataset.only.split(",").map(Number):null });
       else if(act==="discard-draft") discardDraft(el.dataset.subj, el.dataset.area, Number(el.dataset.idx));
       else if(act==="page-pick") pickOnPage(Number(el.dataset.qi), Number(el.dataset.ci));
