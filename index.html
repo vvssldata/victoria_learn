@@ -2040,18 +2040,33 @@ function homeHtml(){
   let html = '<div class="stat-strip">'
     + statChip(wk+" min", "This week")
     + statChip(streak, "Day streak")
-    + statChip(fmtPct(subjectProgressPct("la")/100), "Language Arts")
-    + statChip(fmtPct(subjectProgressPct("math")/100), "Math")
     + '</div>';
   html += '<div class="home-widgets">'+tasksHtml()+calendarHtml()+'</div>';
   html += '<div class="subject-grid">';
-  html += subjectCard("la");
-  html += subjectCard("math");
+  // one card per course, in this order (2026-12: replaces the Language Arts / Math subject cards)
+  HOME_COURSES.forEach(function(c){ html += courseCard(c[0], c[1]); });
   html += '</div>';
   return html;
 }
 function statChip(num,lbl){ return '<div class="stat-chip"><div class="num mono">'+esc(num)+'</div><div class="lbl">'+esc(lbl)+'</div></div>'; }
 
+const HOME_COURSES = [["math","prealg"],["math","algebra"],["la","vocab"],["la","reading"],["la","writing"]];
+function courseCard(subj, area){
+  const a = CURRICULUM[subj].areas[area];
+  if(!a) return "";
+  const all = getTopics(subj,area);
+  const shown = all.filter(function(t){ return !t.hidden; });
+  const mains = all.filter(function(t){ return !t.hidden && t.parent==null; }).length;
+  const mastered = all.filter(function(t,i){ return !t.hidden && getProgress(topicKey(subj,area,i)).status==="mastered"; }).length;
+  const pct = shown.length ? Math.round(mastered/shown.length*100) : 0;
+  const sets = shown.length - mains;
+  return '<button class="subject-card '+(subj==="la"?"la":"math")+'" data-act="open-area" data-subj="'+subj+'" data-area="'+area+'">'
+    + '<div class="card-top"><div><div class="tag">'+(subj==="la"?"Language Arts":"Math")+'</div><h2 class="display">'+esc(a.name)+'</h2></div>'
+    + '<div class="ring" style="--pct:'+pct+'"><span class="mono">'+pct+'%</span></div></div>'
+    + '<div class="areas-list"><div><b>'+mastered+' / '+shown.length+'</b> '+(sets ? "topics and practice sets" : "topics")+' mastered</div>'
+    + (sets ? '<div>'+mains+' main topics · '+sets+' practice sets</div>' : "")
+    + '</div></button>';
+}
 function subjectCard(subj){
   const cur = CURRICULUM[subj];
   const pct = subjectProgressPct(subj);
