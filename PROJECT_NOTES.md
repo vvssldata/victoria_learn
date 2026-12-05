@@ -181,3 +181,10 @@ before pushing — see `test_algebra_topics.js` in the scratchpad.
 - **Full sessions now in the app (every problem, answers computed with exact fractions):** Session 1 G56-60, Session 2 G61-65, Session 3 G51-55 (92 problems), Session 4 G66-70 (50), Session 5 G71-75 (51), Session 6 G76-80 (54), Session 7 G81-85 (62), plus G191-192 equations from words (26, rebuilt in place at index 10). The early 4+6 samples for G61-63 and G65 (indexes 8, 9) are hidden because Session 2 covers them fully. Not yet done: G86+ and G36-50.
 - **Quiz changes (both apps):** "All on one page" layout, auto-saved drafts with Resume, missed-question numbers saved per set (`progress.missed`, `progress.draft`) with "Retry only these", and the missed numbers go in the sheet's Notes column. Subset retries are scored as practice and never count toward mastery.
 - **Time analysis:** a "Time by subject" panel under the calendar reads the Minutes column of each Progress Sheet live.
+
+## Kumon equations G151-G190, topic pages, practice sets (2026-12)
+
+- **Equations:** four full units appended under Equations & Inequalities (parent 5), indexes 25-28: G151-160 (162 equations), G161-170 (98), G171-180 (72), G181-190 (69). Every problem transcribed from `Kumon G.pdf` (page 2n-1 / 2n); answers solved exactly with Fractions (`gen_eq.py` in the session scratchpad). G193-G200 (word problems) not done yet.
+- **Practice sets:** `setSize:25` on a topic splits its practice bank into Set 1 (Q1-25), Set 2, ... with a "Next set" button; missed questions are tracked per question across sets. Used on Combining Like Terms and the four equation units.
+- **Topic pages (Pre-Algebra only):** a main topic opens an overview listing its sets; its own built-in questions appear as "Core practice & assessment" (`state.own`). Progress keys unchanged.
+- **Sheet snapshot:** `mergeSheetSeed()` adds SHEET_PROGRESS_SEED to devices that already have saved progress (mastery/best only go up). `update_progress.js` skips unlock-chain inference while UNLOCK_ALL is true.
