@@ -1570,7 +1570,23 @@ function addTask(text){
 }
 function toggleTask(id){
   const t = tasks.find(function(x){ return x.id===id; });
-  if(t){ t.done = !t.done; t.doneAt = t.done ? Date.now() : null; saveLocal(); render(); }
+  if(t){
+    t.done = !t.done; t.doneAt = t.done ? Date.now() : null;
+    if(t.done && !t.logged) logDailyTask(t);
+    saveLocal(); render();
+  }
+}
+/* Checking off a daily task adds a row to the Progress Sheet (once per task) and to the calendar. */
+const DAILY_LOG = { "Piano practice":"Music", "App math":"Math", "Vocabulary":"Vocabulary", "Reading":"Reading" };
+function logDailyTask(t){
+  const name = Object.keys(DAILY_LOG).find(function(k){ return t.text.indexOf(k)===0; });
+  if(!name || !/^daily-/.test(t.id)) return;
+  const m = /(\d+) min/.exec(t.text), mins = m ? Number(m[1]) : 30, now = new Date();
+  const fields = { date: isoToMDY(todayISO()), subject: DAILY_LOG[name], area: "Activity Log",
+    topic: name+" ("+mins+" min, daily task)", mode: "Activity", score: "100%", minutes: mins, status: "Logged", notes: "Checked off daily task" };
+  t.logged = true;
+  sendRowAutomatically(fields, null);
+  activityLog.push({ ts: now.getTime(), subject: fields.subject, minutes: mins });
 }
 function deleteTask(id){
   tasks = tasks.filter(function(x){ return x.id!==id; });
