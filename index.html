@@ -1284,6 +1284,15 @@ let settings = { pin:"1234" };
 let tasks = [];
 let activityLog = [];
 
+/* Starter tasks, added once per device (deleting one later keeps it deleted). */
+const SEED_TASKS = ["Piano practice \u2014 30 min", "App math \u2014 30 min", "Vocabulary \u2014 30 min", "Reading \u2014 30 min"];
+function seedTasks(){
+  try{
+    if(localStorage.getItem("seedTasksV1")) return;
+    SEED_TASKS.forEach(function(t, i){ tasks.push({ id:"seed-v1-"+i, text:t, done:false, createdAt:Date.now()+i }); });
+    localStorage.setItem("seedTasksV1", "1"); saveLocal();
+  }catch(e){}
+}
 function loadLocal(){
   try{
     const raw = localStorage.getItem(LOCAL_KEY);
@@ -1344,6 +1353,7 @@ const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/120T9AJJTgE9pzX21j
 async function initStore(){
   loadLocal();
   mergeSheetSeed();
+  seedTasks();
   migrateAssessments();
   render();
   loadSheetTime();
