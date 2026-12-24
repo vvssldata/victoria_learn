@@ -1284,13 +1284,16 @@ let settings = { pin:"1234" };
 let tasks = [];
 let activityLog = [];
 
-/* Starter tasks, added once per device (deleting one later keeps it deleted). */
-const SEED_TASKS = ["Piano practice \u2014 30 min", "App math \u2014 30 min", "Vocabulary \u2014 30 min", "Reading \u2014 30 min"];
+/* Daily tasks: each new day the previous day's daily tasks are cleared and a fresh set is added.
+   Tasks you add yourself are never touched. Deleting a daily task only hides it until tomorrow. */
+const DAILY_TASKS = ["Piano practice \u2014 30 min", "App math \u2014 30 min", "Vocabulary \u2014 30 min", "Reading \u2014 30 min"];
 function seedTasks(){
   try{
-    if(localStorage.getItem("seedTasksV1")) return;
-    SEED_TASKS.forEach(function(t, i){ tasks.push({ id:"seed-v1-"+i, text:t, done:false, createdAt:Date.now()+i }); });
-    localStorage.setItem("seedTasksV1", "1"); saveLocal();
+    const d = new Date(), today = d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+    if(localStorage.getItem("dailyTasksDate") === today) return;
+    tasks = tasks.filter(function(t){ return !/^(seed-v1-|daily-)/.test(t.id); });
+    DAILY_TASKS.forEach(function(t, i){ tasks.push({ id:"daily-"+today+"-"+i, text:t, done:false, createdAt:Date.now()+i }); });
+    localStorage.setItem("dailyTasksDate", today); saveLocal();
   }catch(e){}
 }
 function loadLocal(){
