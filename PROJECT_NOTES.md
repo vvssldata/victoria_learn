@@ -189,3 +189,10 @@ before pushing — see `test_algebra_topics.js` in the scratchpad.
 - **Practice sets:** `setSize:25` on a topic splits its practice bank into Set 1 (Q1-25), Set 2, ... with a "Next set" button; missed questions are tracked per question across sets. Used on Combining Like Terms and the four equation units.
 - **Topic pages (Pre-Algebra only):** a main topic opens an overview listing its sets; its own built-in questions appear as "Core practice & assessment" (`state.own`). Progress keys unchanged.
 - **Sheet snapshot:** `mergeSheetSeed()` adds SHEET_PROGRESS_SEED to devices that already have saved progress (mastery/best only go up). `update_progress.js` skips unlock-chain inference while UNLOCK_ALL is true.
+
+## Kumon G completed (2026-12)
+- All of Kumon G now in Pre-Algebra except **G64** (not in the PDF sampling): G1-G4, G5-G10, G11-G15, G16-G20 (parent 2, indexes 44-47); G86-G100 (parent 3, 34-36); G101-G120 and G131-G150 (parent 4, 37-43); G193-G200 (parent 5, 33). Extra Practice (index 32) is a practice-only set of 60 first-attempt misses.
+- Each unit: 25 evenly spaced assessment questions, rest practice. Questions are generated from transcribed worksheets with exact-arithmetic answers; fill-in-the-box steps and number-line pages are skipped.
+- Generators and transcriptions are saved in `H:\my drive\2026\child_study\tools\` (`build_g_units.py`, `gen_eval.py`, `gen_sub.py`, `gen_poly.py`, `g_src/`). Run `python build_g_units.py ../victoria_learn/index.html --from N --to M --write`.
+- Daily tasks (piano, app math, vocabulary, reading) reset each day and log to the progress sheet when checked.
+- Valerie's `kumon.html` Kumon Map was regenerated with the new G rows (static list; update when G changes).
